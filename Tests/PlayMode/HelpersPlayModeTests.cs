@@ -213,6 +213,82 @@ namespace Helpers.Tests.PlayMode
             Assert.AreEqual(0.35f * 0.02f, Time.fixedDeltaTime, 0.001f);
         }
         
+        [UnityTest]
+        public IEnumerator Exploder_PhysicFinding_FindsAndActivatesPiecesInRadius()
+        {
+            GameObject exploderObject = new GameObject("Exploder");
+            Exploder exploder = exploderObject.AddComponent<Exploder>();
+            SetPrivateField<Exploder>("findingType", exploder, PiecesFindingTypes.Physic);
+            SetPrivateField<Exploder>("radius", exploder, 5f);
+
+            Rigidbody near = CreatePiece(new Vector3(1f, 0f, 0f));
+            Rigidbody far = CreatePiece(new Vector3(50f, 0f, 0f));
+
+            yield return new WaitForFixedUpdate();
+
+            exploder.Explode();
+
+            Assert.IsFalse(near.isKinematic);
+            Assert.IsTrue(far.isKinematic);
+
+            Object.Destroy(exploderObject);
+            Object.Destroy(near.gameObject);
+            Object.Destroy(far.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator Exploder_Refresh_RestoresPiecesAfterExplode()
+        {
+            GameObject exploderObject = new GameObject("Exploder");
+            Exploder exploder = exploderObject.AddComponent<Exploder>();
+            SetPrivateField<Exploder>("findingType", exploder, PiecesFindingTypes.Physic);
+            SetPrivateField<Exploder>("radius", exploder, 5f);
+            SetPrivateField<Exploder>("refreshType", exploder, RefreshTypes.NonSmooth);
+
+            Vector3 startPosition = new Vector3(1f, 0f, 0f);
+            Rigidbody piece = CreatePiece(startPosition);
+
+            yield return new WaitForFixedUpdate();
+
+            exploder.Explode();
+
+            yield return new WaitForSeconds(0.1f);
+
+            exploder.Refresh();
+
+            Assert.IsTrue(piece.isKinematic);
+            Assert.AreEqual(startPosition, piece.transform.localPosition);
+
+            Object.Destroy(exploderObject);
+            Object.Destroy(piece.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator Exploder_RefreshBeforeExplode_LogsWarningAndDoesNotThrow()
+        {
+            GameObject exploderObject = new GameObject("Exploder");
+            Exploder exploder = exploderObject.AddComponent<Exploder>();
+
+            LogAssert.Expect(LogType.Warning, "Exploder: Refresh called before Explode, nothing to refresh.");
+            exploder.Refresh();
+
+            yield return null;
+
+            Object.Destroy(exploderObject);
+        }
+
+        private static Rigidbody CreatePiece(Vector3 position)
+        {
+            GameObject pieceObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pieceObject.transform.position = position;
+
+            Rigidbody body = pieceObject.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+
+            return body;
+        }
+
         private void SetPrivateField<TType>(string name, object classField, object value)
         {
             FieldInfo field = typeof(TType).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance);

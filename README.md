@@ -9,6 +9,7 @@ Helpers offers the following capabilities:
 * Object Following: A component to make a GameObject smoothly or instantly follow the position and/or rotation of a target Transform in the world or local space.
 * Object Rotation: A component to rotate a GameObject around a specified axis with a defined speed in the world or local space.
 * Slow Motion: A class to easily activate and deactivate slow-motion effects by adjusting the timescale.
+* AI Agent Skill: A Claude skill (`Skills~/unity-helpers`) that teaches AI coding assistants how to use every helper correctly (see [Using with AI assistants](#using-with-ai-assistants-claude-skill)).
 
 ## Getting Started
 Install via UPM with git URL
@@ -27,26 +28,54 @@ This project is developed using Unity version 6000.2.6f2.
     * In the Inspector, configure the Contact Listener Settings:
       * Set the Contact Type to either `Collision` or `Trigger`.
       * Add the tags of the GameObjects you want to interact with to the Contactable Tags array.
-    * Access the `EnterCallBack`, `StayCallBack`, and `ExitCallBack` actions from your other scripts to subscribe your custom methods that will be executed upon contact events. These callbacks provide the relevant `Collision`, `Collision2D`, `Collider`, and `Collider2D` components.
+    * Access the `EnterCallBack`, `StayCallBack`, and `ExitCallBack` actions from your other scripts to subscribe your custom methods that will be executed upon contact events. Subscribe with `+=` (in `OnEnable`) and unsubscribe with `-=` (in `OnDisable`).
+    * The callbacks provide `Collision`, `Collision2D`, `Collider`, and `Collider2D` arguments, but only **one** of them is set, depending on the listener and the Contact Type:
+
+      | Listener | Contact Type | Set argument |
+      |---|---|---|
+      | `ContactListener3D` | `Collision` | `Collision` |
+      | `ContactListener2D` | `Collision` | `Collision2D` |
+      | `ContactListener3D` | `Trigger` | `Collider` |
+      | `ContactListener2D` | `Trigger` | `Collider2D` |
+
         ```csharp
-        contactListener.EnterCallBack += OnContactEnter;
-        contactListener.ExitCallBack += OnContactExit;
-        
+        void OnEnable()
+        {
+           contactListener.EnterCallBack += OnContactEnter;
+           contactListener.ExitCallBack += OnContactExit;
+        }
+
+        void OnDisable()
+        {
+           contactListener.EnterCallBack -= OnContactEnter;
+           contactListener.ExitCallBack -= OnContactExit;
+        }
+
         void OnContactEnter(Collision collision, Collision2D collision2D, Collider collider, Collider2D collider2D)
         {
-           Debug.Log("Contact Enter with: " + (collider != null ? collider.gameObject.name : collider2D.gameObject.name));
+           Debug.Log("Contact Enter with: " + GetOther(collision, collision2D, collider, collider2D).name);
            // Your custom enter logic here
         }
+
         void OnContactExit(Collision collision, Collision2D collision2D, Collider collider, Collider2D collider2D)
         {
-           Debug.Log("Contact Exit with: " + (collider != null ? collider.gameObject.name : collider2D.gameObject.name));
+           Debug.Log("Contact Exit with: " + GetOther(collision, collision2D, collider, collider2D).name);
            // Your custom exit logic here
+        }
+
+        static GameObject GetOther(Collision collision, Collision2D collision2D, Collider collider, Collider2D collider2D)
+        {
+           if (collision != null) return collision.gameObject;
+           if (collision2D != null) return collision2D.gameObject;
+           if (collider != null) return collider.gameObject;
+           return collider2D.gameObject;
         }
         ```
 
 * Countdown Timer:
     * Create an instance of the `Countdown` class in your script, providing the initial duration.
-    * Call the `ExternalUpdate()` method in your `Update()` loop to decrement the timer. You can optionally pass an `Action` to be executed when the countdown finishes.
+    * Call the `ExternalUpdate()` method in your `Update()` loop to decrement the timer. You can optionally pass an `Action` to be executed when the countdown finishes, and `unscaled: true` to ignore `Time.timeScale`.
+    * When the countdown finishes it is clamped to 0 and paused. To start it again, call `ChangeCountdown(seconds, true)` and `SetPause(false)`.
         ```csharp
         private Countdown timer;
         public float initialTime = 5f;
@@ -54,12 +83,11 @@ This project is developed using Unity version 6000.2.6f2.
         void Start()
         {
            timer = new Countdown(initialTime);
-           timer.ExternalUpdate += OnTimerEnd;
         }
       
         void Update()
         {
-           timer.ExternalUpdate();
+           timer.ExternalUpdate(OnTimerEnd);
            Debug.Log("Timer: " + timer.CountDownInternal);
         }
 
@@ -73,6 +101,7 @@ This project is developed using Unity version 6000.2.6f2.
 * Explosion Effects:
     * Add the `Exploder` script to a GameObject that will initiate the explosion.
     * Configure the explosion parameters (radius, force, etc.) and refresh settings in the Inspector.
+    * Pieces need a collider and a `Rigidbody` that starts kinematic with gravity off. With the `Physic` finding type, every rigidbody on the Piece Layer within the radius is used, so put the pieces on a dedicated layer; with `Inspector`, assign them to the Pieces list.
     * Call the `Explode()` method to trigger the explosion and `Refresh()` to reset the affected pieces.
         ```csharp
         public Exploder exploder;
@@ -121,6 +150,39 @@ This project is developed using Unity version 6000.2.6f2.
            }
         }
         ```
+
+## Using with AI assistants (Claude Skill)
+The package ships an [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) in
+`Skills~/unity-helpers/` that teaches AI coding assistants (Claude Code, Claude.ai, etc.) which helper fits a need,
+how each component is set up (Inspector fields vs. code API), how to write the scripts that use them, and how to
+troubleshoot common problems.
+(The `~` suffix makes Unity ignore the folder, so it adds nothing to your project build.)
+
+The skill contains:
+- `SKILL.md` – rules, helper selection table, quick reference, workflow and common mistakes
+- `references/api.md` – every type, field, method, default value and edge case
+- `references/examples.md` – complete, game-oriented examples (pickups, damage zones, round timer, cooldown, breakable crate, follow camera, hit-stop, tests)
+- `templates/` – starting points for a contact handler, a countdown timer component and a slow motion controller
+
+**Claude Code** – copy the folder into your Unity project's skills directory:
+
+```bash
+mkdir -p .claude/skills && cp -r Packages/com.emreemiroglu.helpers/Skills~/unity-helpers .claude/skills/
+```
+
+If the package was installed via git URL, it lives in `Library/PackageCache/com.emreemiroglu.helpers@<hash>/` instead;
+or clone this repository and copy the folder from there. Use `~/.claude/skills/` to make it available in all projects.
+
+> **Installed from a `.unitypackage`?** The skill is not included there: Unity does not import or export folders ending
+> with `~`. Copy `Skills~/unity-helpers` from this repository instead.
+
+**Claude.ai / Claude Desktop** – zip the `unity-helpers` folder and upload it under *Settings → Capabilities → Skills*.
+
+Then just ask, e.g. *"Collect coins when the player touches them"*, *"Add a 90-second round timer that ignores slow motion"*,
+*"Make this crate break apart and reassemble"* or *"Add a short hit-stop when the boss is hit"*.
+
+## Roadmap
+Planned features for upcoming versions are listed in [ROADMAP.md](ROADMAP.md).
 
 ## Acknowledgments
 Special thanks to the Unity community for their invaluable resources and tools.

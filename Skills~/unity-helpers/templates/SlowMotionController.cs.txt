@@ -1,0 +1,65 @@
+using System.Collections;
+using Helpers.Runtime;
+using UnityEngine;
+
+namespace __NAMESPACE__
+{
+    /// <summary>
+    /// The single owner of slow motion. Durations are in real (unscaled) seconds, and normal
+    /// time is restored when this component is disabled or destroyed.
+    /// </summary>
+    public sealed class __NAME__ : MonoBehaviour
+    {
+        #region Fields
+        [Header("Settings")]
+        [SerializeField, Range(0.01f, 1f)] private float defaultFactor = 0.25f;
+        private readonly SlowMotion _slowMotion = new();
+        private Coroutine _routine;
+        #endregion
+
+        #region Properties
+        public bool IsActive { get; private set; }
+        #endregion
+
+        #region Core
+        private void OnDisable() => Stop();
+        #endregion
+
+        #region Executes
+        public void Play(float realSeconds) => Play(defaultFactor, realSeconds);
+
+        public void Play(float factor, float realSeconds)
+        {
+            Stop();
+            _routine = StartCoroutine(PlayRoutine(Mathf.Max(0.01f, factor), realSeconds));
+        }
+
+        public void Stop()
+        {
+            if (_routine != null)
+            {
+                StopCoroutine(_routine);
+                _routine = null;
+            }
+
+            if (!IsActive)
+                return;
+
+            _slowMotion.DeActivate();
+            IsActive = false;
+        }
+
+        private IEnumerator PlayRoutine(float factor, float realSeconds)
+        {
+            _slowMotion.ChangeFactor(factor, true);
+            _slowMotion.Activate();
+            IsActive = true;
+
+            yield return new WaitForSecondsRealtime(realSeconds);
+
+            _routine = null;
+            Stop();
+        }
+        #endregion
+    }
+}
