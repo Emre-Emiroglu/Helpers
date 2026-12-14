@@ -62,11 +62,11 @@ namespace Helpers.Runtime
                 }
             }
             else
-                Debug.Log($"{tag} tag is not in contactableTags");
+                Debug.Log($"{tagName} tag is not in contactableTags");
         }
         private bool CompareCheck(string tagName)
         {
-            int tagsCount = contactableTags.Length;
+            int tagsCount = contactableTags?.Length ?? 0;
             
             if (tagsCount == 0)
                 Debug.LogError("Contactable Tags Cannot Be 0!");

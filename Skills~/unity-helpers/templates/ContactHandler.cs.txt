@@ -1,0 +1,66 @@
+using Helpers.Runtime;
+using UnityEngine;
+
+namespace __NAMESPACE__
+{
+    /// <summary>
+    /// Reacts to contacts reported by a __LISTENER__ on this object.
+    /// Configure Contact Type and Contactable Tags on the listener in the Inspector.
+    /// </summary>
+    public sealed class __NAME__ : MonoBehaviour
+    {
+        #region Fields
+        [Header("References")]
+        [SerializeField] private __LISTENER__ contactListener;
+        #endregion
+
+        #region Core
+        private void Reset() => contactListener = GetComponent<__LISTENER__>();
+
+        private void OnEnable()
+        {
+            contactListener.EnterCallBack += OnContactEnter;
+            contactListener.ExitCallBack += OnContactExit;
+        }
+
+        private void OnDisable()
+        {
+            contactListener.EnterCallBack -= OnContactEnter;
+            contactListener.ExitCallBack -= OnContactExit;
+        }
+        #endregion
+
+        #region Executes
+        private void OnContactEnter(Collision collision, Collision2D collision2D, Collider collider,
+            Collider2D collider2D)
+        {
+            GameObject other = GetOther(collision, collision2D, collider, collider2D);
+
+            // TODO: __NAME__ enter logic here
+        }
+
+        private void OnContactExit(Collision collision, Collision2D collision2D, Collider collider,
+            Collider2D collider2D)
+        {
+            GameObject other = GetOther(collision, collision2D, collider, collider2D);
+
+            // TODO: __NAME__ exit logic here
+        }
+
+        /// <summary>
+        /// Exactly one argument is non-null, depending on 2D/3D and Trigger/Collision.
+        /// </summary>
+        private static GameObject GetOther(Collision collision, Collision2D collision2D, Collider collider,
+            Collider2D collider2D)
+        {
+            if (collision != null)
+                return collision.gameObject;
+            if (collision2D != null)
+                return collision2D.gameObject;
+            if (collider != null)
+                return collider.gameObject;
+            return collider2D != null ? collider2D.gameObject : null;
+        }
+        #endregion
+    }
+}

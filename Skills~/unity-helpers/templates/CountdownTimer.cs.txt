@@ -1,0 +1,66 @@
+using System;
+using Helpers.Runtime;
+using UnityEngine;
+
+namespace __NAMESPACE__
+{
+    /// <summary>
+    /// Owns and ticks a Countdown. The countdown only runs while this component is enabled.
+    /// </summary>
+    public sealed class __NAME__ : MonoBehaviour
+    {
+        #region Fields
+        [Header("Settings")]
+        [SerializeField, Min(0f)] private float duration = 10f;
+        [SerializeField] private bool startOnEnable;
+        [SerializeField] private bool unscaledTime;
+        private Countdown _countdown;
+        private Action _onEnded;
+        #endregion
+
+        #region Properties
+        public event Action Ended;
+        public float Remaining => _countdown.CountDownInternal;
+        public bool IsRunning => !_countdown.IsPause;
+        public bool IsFinished => _countdown.IsPause && _countdown.CountDownInternal <= 0f;
+        #endregion
+
+        #region Core
+        private void Awake()
+        {
+            _countdown = new Countdown(duration, pause: true);
+            _onEnded = OnEnded;
+        }
+
+        private void OnEnable()
+        {
+            if (startOnEnable)
+                Restart();
+        }
+        #endregion
+
+        #region Executes
+        /// <summary>
+        /// Starts again from the full duration (a new instance keeps fractional durations).
+        /// </summary>
+        public void Restart() => _countdown = new Countdown(duration);
+
+        public void SetPaused(bool paused) => _countdown.SetPause(paused);
+
+        /// <summary>
+        /// Adds (or with a negative value removes) whole seconds.
+        /// </summary>
+        public void AddSeconds(int seconds) => _countdown.ChangeCountdown(seconds);
+
+        private void OnEnded()
+        {
+            // TODO: __NAME__ end logic here
+            Ended?.Invoke();
+        }
+        #endregion
+
+        #region Update
+        private void Update() => _countdown.ExternalUpdate(_onEnded, unscaledTime);
+        #endregion
+    }
+}

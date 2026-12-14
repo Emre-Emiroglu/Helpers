@@ -15,7 +15,7 @@ namespace Helpers.Runtime
         [Header("Explosion Settings")]
         [SerializeField] private PiecesFindingTypes findingType = PiecesFindingTypes.Physic;
         [SerializeField] private LayerMask pieceLayer = ~0;
-        [SerializeField] private List<Rigidbody> pieces;
+        [SerializeField] private List<Rigidbody> pieces = new();
         [SerializeField] private Vector3 explosionPosOffset = Vector3.zero;
         [Range(0f, 100f)][SerializeField] private float radius = 1f;
         [Range(0f, 100f)][SerializeField] private float force = 2f;
@@ -39,10 +39,12 @@ namespace Helpers.Runtime
         /// </summary>
         public void Explode()
         {
+            StopAllCoroutines();
+
             Vector3 explosionPos = transform.position + explosionPosOffset;
 
             if (findingType == PiecesFindingTypes.Physic)
-                FindPiecesByPhysic();
+                FindPiecesByPhysic(explosionPos);
 
             SetPosesAndRotations();
 
@@ -56,6 +58,14 @@ namespace Helpers.Runtime
         /// </summary>
         public void Refresh()
         {
+            if (_poses == null || _rots == null || _poses.Length != pieces.Count)
+            {
+                Debug.LogWarning("Exploder: Refresh called before Explode, nothing to refresh.");
+                return;
+            }
+
+            StopAllCoroutines();
+
             SetPiecesPhysicActivation(false);
 
             for (int i = 0; i < pieces.Count; i++)
@@ -76,21 +86,21 @@ namespace Helpers.Runtime
                 }
             }
         }
-        private void FindPiecesByPhysic()
+        private void FindPiecesByPhysic(Vector3 explosionPos)
         {
             pieces = new List<Rigidbody>();
 
-            Collider[] results = { };
-            Physics.OverlapSphereNonAlloc(transform.position, radius, results, pieceLayer);
+            Collider[] results = Physics.OverlapSphere(explosionPos, radius, pieceLayer);
 
-            _poses = new Vector3[results.Length];
-            _rots = new Quaternion[results.Length];
+            foreach (Collider result in results)
+            {
+                Rigidbody piece = result.attachedRigidbody;
+                if (piece != null && !pieces.Contains(piece))
+                    pieces.Add(piece);
+            }
 
-            if (results.Length == 0)
+            if (pieces.Count == 0)
                 Debug.Log("Pieces not found. Check LayerMask or radius");
-            else
-                foreach (Collider t in results)
-                    pieces.Add(t.attachedRigidbody.gameObject.GetComponent<Rigidbody>());
         }
         private void SetPosesAndRotations()
         {
@@ -114,6 +124,13 @@ namespace Helpers.Runtime
         private IEnumerator SmoothRefresh(float duration, Transform piece, Vector3 targetPos, Quaternion targetRot,
             Action refreshEnded = null)
         {
+            if (duration <= 0f)
+            {
+                piece.SetLocalPositionAndRotation(targetPos, targetRot);
+                refreshEnded?.Invoke();
+                yield break;
+            }
+
             float t = 0f;
 
             Vector3 oldPos = piece.transform.localPosition;
