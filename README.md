@@ -16,6 +16,10 @@ Install via UPM with git URL
 
 `https://github.com/Emre-Emiroglu/Helpers.git`
 
+To install a specific version, append its tag, e.g. `https://github.com/Emre-Emiroglu/Helpers.git#Helpers-1.1.0`.
+
+Or download the `.unitypackage` from the [Releases](https://github.com/Emre-Emiroglu/Helpers/releases) page and import it via *Assets → Import Package → Custom Package*. It is installed under `Assets/Helpers/`.
+
 Clone the repository
 ```bash
 git clone https://github.com/Emre-Emiroglu/Helpers.git

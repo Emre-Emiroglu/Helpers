@@ -6,7 +6,8 @@
   - `references/api.md`: every type, field, method, default value, edge case and time-scale interaction
   - `references/examples.md`: complete, game-oriented examples (pickups, damage, round timer, cooldown, breakable crate, follow camera, hit-stop, tests)
   - `templates/`: starting points for a contact handler, a countdown timer component and a slow motion controller
-- README section on using the package with AI assistants
+- README section on using the package with AI assistants (the skill is not part of the `.unitypackage`; copy it from the repository)
+- README: install instructions for a specific version tag and for the `.unitypackage`
 - `ROADMAP.md` with planned features
 - Play Mode tests for `Exploder` (physics piece finding, refresh, refresh before explode)
 
@@ -22,6 +23,7 @@
 - `ContactListener`: the "tag is not in contactableTags" log now shows the other object's tag instead of the listener's own tag; a null tag array no longer throws
 - README: Countdown example used `ExternalUpdate +=` (does not compile); it now passes the callback to `ExternalUpdate`
 - README: contact callback example dereferenced the wrong argument for collision contacts
+- `.unitypackage`: test assembly definitions now reference the Runtime assembly shipped in the package (in 1.0.0 they pointed to a missing GUID, so the tests did not compile)
 
 ### Removed
 - N/A
